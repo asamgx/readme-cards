@@ -4,7 +4,7 @@ import { squares } from "./designs/squares.ts";
 import { tidy } from "./designs/tidy.ts";
 import { unwrapped } from "./designs/unwrapped.ts";
 import { errorCard } from "./error-card.ts";
-import { getLanguages, getRepo, getStats, getStreak } from "./github.ts";
+import { getActivity, getLanguages, getLatestRepo, getRepo, getStats, getStreak } from "./github.ts";
 import { items, readLook, visibleParts, whole, type Card } from "./options.ts";
 import type { DesignName } from "./themes.ts";
 import { CardError, type Design } from "./types.ts";
@@ -61,8 +61,10 @@ async function draw(card: Card, q: URLSearchParams): Promise<string> {
     case "pin": {
       const repo = q.get("repo")?.trim();
       if (!repo || !/^[\w.-]{1,100}$/.test(repo)) throw new CardError("Add the name of a repo, such as &repo=my-project.");
-      return d.pin(await getRepo(user, repo), look);
+      return d.pin(repo === "latest" ? await getLatestRepo(user, items(q, "hide")) : await getRepo(user, repo), look);
     }
+    case "activity":
+      return d.activity(await getActivity(user), look);
   }
 }
 
@@ -77,5 +79,22 @@ export async function handle(card: Card, request: Request): Promise<Response> {
     // A 5xx tells Vercel to keep serving the last good card.
     console.error(`${card}: ${e instanceof Error ? e.message : "unknown error"}`);
     return respond(errorCard("GitHub did not answer in time. Try again in a minute.", dark), CACHE_ERROR, 503);
+  }
+}
+
+/** Sends the visitor to the repo that `/pin?repo=latest` shows, since a link in a README cannot change by itself. */
+export async function openLatest(request: Request): Promise<Response> {
+  const q = new URL(request.url).searchParams;
+  const go = (path: string, cache: Record<string, string>) => new Response(null, { status: 302, headers: { location: `https://github.com/${path}`, ...cache } });
+  let user: string;
+  try {
+    user = allowedUser(q);
+  } catch (e) {
+    return new Response((e as Error).message, { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...CACHE_ERROR } });
+  }
+  try {
+    return go(`${user}/${(await getLatestRepo(user, items(q, "hide"))).name}`, CACHE_CARD);
+  } catch {
+    return go(`${user}?tab=repositories`, CACHE_ERROR);
   }
 }

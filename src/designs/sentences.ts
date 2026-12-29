@@ -1,7 +1,7 @@
 import { bar, box, escape, move, Pen } from "../draw.ts";
 import { day, plural, range } from "../format.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, legend, number, repoFacts, statLabel } from "./shared.ts";
+import { describe, legend, number, repoFacts, statLabel, weekBars, weekTotals } from "./shared.ts";
 
 const pen = new Pen("system");
 
@@ -67,5 +67,12 @@ export const sentences: Design = {
       + pen.wrap(d.description, 14, look.width - 16, 2).map((l, i) => pen.text(8, 60 + i * 19, l, { size: 14, fill: c.soft })).join("")
       + repoFacts(pen, d, look, 8, 103, { size: 14, fill: c.text, icon: c.icon, mark: "dot" });
     return page({ ...look, title: "" }, 112, describe.pin(d), body);
+  },
+
+  activity(d, look) {
+    const body = line(40, `**${number(d.total, look)} ${plural(d.total, "contribution")}** in the last year.`, look)
+      + line(76, `The busiest week had **${number(Math.max(0, ...weekTotals(d)), look)}**.`, look)
+      + weekBars(d, 8, 142, look.width - 16, 46, look.theme.icon);
+    return page(look, 150, describe.activity(d), body);
   },
 };

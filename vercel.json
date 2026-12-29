@@ -1,9 +1,27 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "",
+  "buildCommand": "npm run typecheck && npm test",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/:card(stats|top-langs|streak|pin)", "destination": "/api/:card" }
-  ]
+    {
+      "source": "/:card(stats|top-langs|streak|pin|activity|latest)",
+      "destination": "/api/:card"
+    }
+  ],
+  "functions": {
+    "api/check-token.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "check-token": {
+      "schedule": "0 8 * * 1",
+      "function": "api/check-token"
+    }
+  }
 }

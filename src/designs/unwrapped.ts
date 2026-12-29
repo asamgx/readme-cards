@@ -1,7 +1,7 @@
 import { bar, box, icon, move, Pen } from "../draw.ts";
 import { list, plural } from "../format.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, legend, number, repoFacts, statLabel, streakItems } from "./shared.ts";
+import { describe, legend, months, number, repoFacts, statLabel, streakItems, weekBars } from "./shared.ts";
 
 const pen = new Pen("archivo");
 
@@ -68,5 +68,16 @@ export const unwrapped: Design = {
       + pen.wrap(d.description, 14, look.width - 40, 2).map((l, i) => pen.text(20, 63 + i * 18, l, { size: 14, fill: c.text })).join("")
       + repoFacts(pen, d, look, 20, 106, { size: 14, fill: c.text, icon: c.icon, mark: "dot" });
     return card({ ...look, title: "" }, 120, describe.pin(d), body);
+  },
+
+  activity(d, look) {
+    const c = look.theme;
+    const x = look.width * 0.48;
+    const inner = look.width - x - 20;
+    const body = big(17, 112, number(d.total, look), x - 45, 118, c.text)
+      + pen.text(20, 146, `${plural(d.total, "contribution")} in the last year`, { size: 14, fill: c.text, max: x - 40 })
+      + weekBars(d, x, 146, inner, 118, c.icon, 2)
+      + months(pen, d, x, 170, inner / d.weeks.length, c.text, 13);
+    return card(look, 195, describe.activity(d), body);
   },
 };
