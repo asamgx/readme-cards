@@ -1,0 +1,12 @@
+node_modules/
+.vercel/
+.env*
+!.env.example
+.DS_Store
+
+# Kept on this machine only
+HANDOVER.md
+handover/
+demos/
+.playwright-mcp/
+samples/

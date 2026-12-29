@@ -1,0 +1,21 @@
+{
+  "name": "readme-cards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub profile cards as SVG, served from Vercel",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.ts",
+    "samples": "node scripts/samples.ts",
+    "test": "node --test 'test/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "5.9"
+  }
+}

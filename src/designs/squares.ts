@@ -1,0 +1,108 @@
+import { box, icon, move, Pen, visible } from "../draw.ts";
+import { list, plural, short } from "../format.ts";
+import type { Design, Language, Look, StatKey } from "../types.ts";
+import { describe, legend, number, repoFacts, statLabel, streakItems } from "./shared.ts";
+
+const pen = new Pen("system");
+const STEP = 13;
+
+// Letters on a 5 by 7 grid: two hex digits per row, one bit per square.
+const glyphs: Record<string, string> = {
+  0: "0e11131519110e", 1: "040c040404040e", 2: "0e11010204081f", 3: "1f02040201110e", 4: "02060a121f0202",
+  5: "1f101e0101110e", 6: "0608101e11110e", 7: "1f010204080808", 8: "0e11110e11110e", 9: "0e11110f01020c",
+  D: "1c12111111121c", A: "0e11111f111111", Y: "1111110a040404", S: "0f10100e01011e",
+  K: "11121418141211", M: "111b1511111111", ".": "0000000000000c",
+};
+const lengthOf = (s: string) => 1 + [...s].reduce((n, c) => n + (glyphs[c] ? 6 : 2), 0);
+
+const columns = (width: number) => Math.floor((width - 39) / STEP);
+const margin = (width: number) => (width - columns(width) * STEP + 3) / 2;
+
+/** Writes the first text that fits on a contribution graph as wide as the card. */
+function graph(texts: string[], look: Look): string {
+  const cols = columns(look.width);
+  const text = texts.find((s) => lengthOf(s) <= cols) ?? texts.at(-1)!;
+  const lit = new Set<string>();
+  let at = 1;
+  for (const c of text) {
+    const g = glyphs[c];
+    if (g) for (let row = 0; row < 7; row++) for (let bit = 0; bit < 5; bit++) if ((parseInt(g.slice(row * 2, row * 2 + 2), 16) >> (4 - bit)) & 1) lit.add(`${at + bit},${row}`);
+    at += g ? 6 : 2;
+  }
+  let out = "";
+  for (let x = 0; x < cols; x++) for (let y = 0; y < 7; y++) out += box(margin(look.width) + x * STEP, 20 + y * STEP, 10, 10, lit.has(`${x},${y}`) ? look.theme.icon : look.theme.empty!, 2);
+  return out;
+}
+
+function card(look: Look, height: number, label: string, body: string): string {
+  const top = look.title ? 28 : 0;
+  const { bg, line, title } = look.theme;
+  return pen.svg(look.width, height + top, label, box(0.5, 0.5, look.width - 1, height + top - 1, bg, 6, `stroke="${line}"`)
+    + (look.title ? pen.text(margin(look.width), 31, look.title, { size: 15, bold: true, fill: title, max: look.width - 44 }) : "") + move(top, body));
+}
+
+type Fact = { value: string; label: string; key?: StatKey };
+function facts(items: Fact[], look: Look): string {
+  const left = margin(look.width);
+  const room = look.width - left * 2;
+  const starts = items.length === 3 ? [0, 0.394, 0.713] : [0, 0.56];
+  return items.map((f, i) => {
+    const mark = look.icons && f.key;
+    const x = left + room * starts[i]! + (mark ? 23 : 0);
+    const max = left + room * (starts[i + 1] ?? 1) - x - (i < items.length - 1 ? 8 : 0);
+    return (mark ? icon(f.key!, x - 23, 147, look.theme.soft) : "")
+      + pen.text(x, 160, f.value, { size: 15, bold: true, fill: look.theme.text, max })
+      + pen.text(x, 179, f.label, { size: 13, fill: look.theme.soft, max: Math.max(max, 30) });
+  }).join("");
+}
+
+/** Shares out `count` squares so that they add up exactly. */
+export function shareOut(langs: Language[], count: number): number[] {
+  const exact = langs.map((l) => (l.percent / 100) * count);
+  const cells = exact.map(Math.floor);
+  const left = count - cells.reduce((a, b) => a + b, 0);
+  exact.map((v, i) => [v % 1, i] as const).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => cells[i]!++);
+  return cells;
+}
+
+export const squares: Design = {
+  stats(d, show, look) {
+    const [hero, ...rest] = show;
+    const n = d[hero!];
+    const body = graph(look.short ? [short(n)] : [String(n), short(n)], look)
+      + pen.text(margin(look.width), 135, statLabel(hero!, n) + (hero === "commits" ? ", all time" : ""), { size: 13, fill: look.theme.soft })
+      + facts(rest.map((key) => ({ key, value: number(d[key], look), label: statLabel(key, d[key]) })), look);
+    return card(look, rest.length ? 195 : 152, describe.stats(d, show), body);
+  },
+
+  langs(d, look) {
+    const cols = columns(look.width);
+    const cells = shareOut(d, cols * 5).flatMap((n, i) => Array<string>(n).fill(visible(d[i]!.color, look.mode)));
+    const left = margin(look.width);
+    const body = cells.map((fill, i) => box(left + Math.floor(i / 5) * STEP, 20 + (i % 5) * STEP, 10, 10, fill, 2)).join("")
+      + legend(pen, d, look, { x: left, y: 110, step: 22, size: 13, mark: "square", gap: 16 });
+    return card(look, 107 + Math.ceil(d.length / 2) * 22, describe.langs(d), body);
+  },
+
+  streak(d, show, look) {
+    const [hero, ...rest] = streakItems(d, show);
+    const { key, value, dates } = hero!;
+    const days = `${value} ${value === 1 ? "DAY" : "DAYS"}`;
+    const body = graph(key === "total" ? [short(value)] : [days, String(value)], look)
+      + pen.text(margin(look.width), 135, key === "total" ? `contributions ${dates}` : list(`${key} streak`, dates), { size: 13, fill: look.theme.soft })
+      + facts(rest.map((r) => r.key === "total"
+        ? { value: number(r.value, look, true), label: `${plural(r.value, "contribution")} ${r.dates}` }
+        : { value: `${r.value} ${plural(r.value, "day")}`, label: list(r.key, r.dates) }), look);
+    return card(look, rest.length ? 195 : 152, describe.streak(d, show), body);
+  },
+
+  pin(d, look) {
+    const c = look.theme;
+    const x = look.icons ? 44 : 20;
+    const body = box(0.5, 0.5, look.width - 1, 119, c.bg, 6, `stroke="${c.line}"`) + (look.icons ? icon("repo", 20, 21, c.soft) : "")
+      + pen.text(x, 34, look.title || d.name, { size: 15, bold: true, fill: c.title, max: look.width - x - 20 })
+      + pen.wrap(d.description, 13, look.width - 40, 2).map((l, i) => pen.text(20, 58 + i * 18, l, { size: 13, fill: c.soft })).join("")
+      + repoFacts(pen, d, look, 20, 102, { size: 13, fill: c.text, icon: c.soft, mark: "square" });
+    return pen.svg(look.width, 120, describe.pin(d), body);
+  },
+};
