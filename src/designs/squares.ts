@@ -79,13 +79,13 @@ export const squares: Design = {
     return card(look, rest.length ? 195 : 152, describe.stats(d, show), body);
   },
 
-  langs(d, look) {
+  langs(d, look, days) {
     const cols = columns(look.width);
     const cells = shareOut(d, cols * 5).flatMap((n, i) => Array<string>(n).fill(visible(d[i]!.color, look.mode)));
     const left = margin(look.width);
     const body = cells.map((fill, i) => box(left + Math.floor(i / 5) * STEP, 20 + (i % 5) * STEP, 10, 10, fill, 2)).join("")
       + legend(pen, d, look, { x: left, y: 110, step: 22, size: 13, mark: "square", gap: 16 });
-    return card(look, 107 + Math.ceil(d.length / 2) * 22, describe.langs(d), body);
+    return card(look, 107 + Math.ceil(d.length / 2) * 22, describe.langs(d, days), body);
   },
 
   streak(d, show, look) {

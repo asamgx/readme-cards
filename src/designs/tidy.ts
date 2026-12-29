@@ -28,11 +28,11 @@ export const tidy: Design = {
     return card(look, 71 + show.length * 31, describe.stats(d, show), look.title ?? "GitHub stats", rows.join(""));
   },
 
-  langs(d, look) {
+  langs(d, look, days) {
     const w = look.width - 48;
     const body = `<clipPath id="c">${box(24, 55, w, 9, "#000", 4.5)}</clipPath><g clip-path="url(#c)">${bar(d, 24, 55, w, 9, 0, 0, look.mode)}</g>`
       + legend(pen, d, look, { x: 24, y: 92, step: 25, size: 12.5, mark: "dot", gap: 16 });
-    return card(look, 95 + Math.ceil(d.length / 2) * 25, describe.langs(d), look.title ?? "Most used languages", body);
+    return card(look, 95 + Math.ceil(d.length / 2) * 25, describe.langs(d, days), look.title ?? (days ? "Recent languages" : "Most used languages"), body);
   },
 
   streak(d, show, look) {

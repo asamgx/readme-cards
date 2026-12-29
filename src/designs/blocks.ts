@@ -59,7 +59,7 @@ export const blocks: Design = {
     return finish(look, HEIGHT, describe.stats(d, show), mosaic(items, look.width, 0.562));
   },
 
-  langs(d, look) {
+  langs(d, look, days) {
     const t = look.theme.tiles!;
     const [first, ...rest] = d;
     const w = rest.length ? Math.round(look.width * 0.395) : look.width;
@@ -78,7 +78,7 @@ export const blocks: Design = {
         body += pen.text(look.width - 14, y, l.percent.toFixed(1), { size: 13, fill: t.plain.text, anchor: "end" });
       });
     }
-    return finish(look, HEIGHT, describe.langs(d), body);
+    return finish(look, HEIGHT, describe.langs(d, days), body);
   },
 
   streak(d, show, look) {

@@ -79,10 +79,10 @@ export const getStats = (login: string): Promise<Stats> =>
     };
   });
 
-type RepoLanguages = { languages: { edges: { size: number; node: { name: string; color: string | null } }[] } };
+type RepoLanguages = { pushedAt?: string | null; languages: { edges: { size: number; node: { name: string; color: string | null } }[] } };
 
 const allLanguages = (login: string) =>
-  remember(`langs:${login}`, () => ownedRepos<RepoLanguages>(login, "languages(first:20,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}", ",isFork:false"));
+  remember(`langs:${login}`, () => ownedRepos<RepoLanguages>(login, "pushedAt languages(first:20,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}", ",isFork:false"));
 
 /** The `count` largest languages. Percentages are shares of the languages shown. */
 export function topLanguages(repos: RepoLanguages[], count: number, hide: string[]): Language[] {
@@ -97,9 +97,12 @@ export function topLanguages(repos: RepoLanguages[], count: number, hide: string
   return top.map(([name, { size, color }]) => ({ name, color, percent: (size / total) * 100 }));
 }
 
-export async function getLanguages(login: string, count: number, hide: string[]): Promise<Language[]> {
-  const langs = topLanguages(await allLanguages(login), count, hide);
-  if (!langs.length) throw new CardError("There are no languages to show.");
+/** With `days`, only repos pushed to in that many days count. */
+export async function getLanguages(login: string, count: number, hide: string[], days?: number): Promise<Language[]> {
+  const repos = await allLanguages(login);
+  const since = days ? Date.now() - days * 86_400_000 : -Infinity;
+  const langs = topLanguages(days ? repos.filter((r) => r.pushedAt && Date.parse(r.pushedAt) >= since) : repos, count, hide);
+  if (!langs.length) throw new CardError(days ? `There are no languages to show from the last ${days} ${days === 1 ? "day" : "days"}.` : "There are no languages to show.");
   return langs;
 }
 

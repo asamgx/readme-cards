@@ -27,7 +27,8 @@ export type Look = {
 
 export type Design = {
   stats(data: Stats, show: StatKey[], look: Look): string;
-  langs(data: Language[], look: Look): string;
+  /** `days` is set when only repos pushed to in that many days were counted. */
+  langs(data: Language[], look: Look, days?: number): string;
   streak(data: Streak, show: StreakKey[], look: Look): string;
   pin(data: Repo, look: Look): string;
   activity(data: Activity, look: Look): string;
