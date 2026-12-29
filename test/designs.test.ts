@@ -4,7 +4,7 @@ import { shareOut } from "../src/designs/squares.ts";
 import { errorCard } from "../src/error-card.ts";
 import { designs } from "../src/handler.ts";
 import { readLook, widths, type Card } from "../src/options.ts";
-import { designNames } from "../src/themes.ts";
+import { designNames, paletteNames, palettes } from "../src/themes.ts";
 import type { StatKey, StreakKey } from "../src/types.ts";
 import * as sample from "./sample.ts";
 import { checkSvg } from "./svg.ts";
@@ -71,4 +71,29 @@ test("language squares always add up", () => {
 test("error cards are valid", () => {
   checkSvg(errorCard(nasty, true));
   checkSvg(errorCard("Short.", false));
+});
+
+test("palettes: every text and bar can be read on its tile", () => {
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [light(a), light(b)].sort((m, n) => n - m);
+    return (x! + 0.05) / (y! + 0.05);
+  };
+  for (const name of paletteNames) for (const mode of ["light", "dark"] as const) {
+    const { tiles, icon } = palettes[name][mode];
+    for (const [tile, { fill, text }] of Object.entries(tiles)) assert.ok(contrast(fill, text) >= 4.5, `${name} ${mode} ${tile}: ${contrast(fill, text).toFixed(2)}`);
+    assert.ok(contrast(icon, tiles.plain.fill) >= 3, `${name} ${mode} bars: ${contrast(icon, tiles.plain.fill).toFixed(2)}`);
+  }
+});
+
+test("palette recolors blocks, defaults to sunflower and is refused by other designs", () => {
+  const theme = (query: string) => readLook(new URLSearchParams(query), "stats").look.theme;
+  assert.deepEqual(theme(""), theme("palette=sunflower"));
+  assert.equal(theme("").tiles!.yellow.fill, palettes.sunflower.light.tiles.yellow.fill);
+  assert.equal(theme("palette=Pigeon&theme=dark").tiles!.yellow.fill, palettes.pigeon.dark.tiles.yellow.fill);
+  assert.throws(() => theme("palette=pigeon&design=tidy"), /only works with design=blocks/);
+  assert.throws(() => theme("palette=nope"), /palette must be one of: sunflower, pigeon/);
 });

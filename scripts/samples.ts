@@ -20,6 +20,7 @@ for (const name of designNames) {
     html += "<section>";
     for (const card of cards) {
       const q = new URLSearchParams({ ...Object.fromEntries(extra), design: name, theme });
+      if (name !== "blocks") q.delete("palette");
       const { look } = readLook(q, card);
       const d = designs[name];
       const svg = card === "stats" ? d.stats(sample.stats, keep<StatKey>("commits", "prs", "stars", "issues"), look)
