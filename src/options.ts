@@ -1,4 +1,4 @@
-import { designNames, themes, type DesignName, type Mode, type Theme } from "./themes.ts";
+import { designNames, paletteNames, palettes, themes, type DesignName, type Mode, type Theme } from "./themes.ts";
 import { CardError, type Look } from "./types.ts";
 
 /** Default, smallest and largest width of each card. */
@@ -59,6 +59,8 @@ function recolor(theme: Theme, q: URLSearchParams): Theme {
 export function readLook(q: URLSearchParams, card: Card): { design: DesignName; look: Look } {
   const design = choice(q, "design", designNames, "blocks");
   const mode = choice<Mode>(q, "theme", ["light", "dark"], "light");
+  const palette = choice(q, "palette", paletteNames, "sunflower");
+  if (q.get("palette") && design !== "blocks") throw new CardError("palette only works with design=blocks.");
   const [width, min, max] = widths[card];
   const title = q.get("title")?.trim().slice(0, 100);
   return {
@@ -66,7 +68,7 @@ export function readLook(q: URLSearchParams, card: Card): { design: DesignName; 
     look: {
       mode,
       width: whole(q, "width", width, min, max),
-      theme: recolor(themes[design][mode], q),
+      theme: recolor(design === "blocks" ? palettes[palette][mode] : themes[design][mode], q),
       title: flag(q, "hide_title") ? "" : title || undefined,
       icons: flag(q, "show_icons") ?? true,
       short: flag(q, "short_numbers"),

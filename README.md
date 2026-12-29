@@ -86,6 +86,7 @@ Every card needs `username`. These options work on all of them:
 |---|---|---|
 | `design` | `blocks`, `tidy`, `squares`, `sentences`, `unwrapped` | `blocks` |
 | `theme` | `light`, `dark` | `light` |
+| `palette` | Colors for the `blocks` design: `sunflower`, `pigeon`, `velvia`, `desert`, `catppuccin` | `sunflower` |
 | `title` | Your own heading. On `/pin` it replaces the repo name | Depends on the design |
 | `hide_title` | `true`, `false` | `false` |
 | `width` | Pixels, up to 900 | 420, 380, 495, 804 and 400, in the order above |
