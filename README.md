@@ -59,6 +59,17 @@ Replace `YOUR-APP` and `YOU`. This shows the light or dark card to match each vi
 > [!IMPORTANT]
 > In these links, write a comma as `%2C`, as in `hide=HTML%2CCSS`. GitHub cuts a `srcset` link at the first comma, so the dark card would lose the rest of its options.
 
+The activity card is wide, so its text gets small on a phone. Add two sources above the others to show a narrow card on small screens. The order matters, because the browser takes the first one that fits:
+
+```html
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://YOUR-APP.vercel.app/activity?username=YOU&width=400&theme=dark">
+  <source media="(max-width: 600px)" srcset="https://YOUR-APP.vercel.app/activity?username=YOU&width=400">
+  <source media="(prefers-color-scheme: dark)" srcset="https://YOUR-APP.vercel.app/activity?username=YOU&theme=dark">
+  <img alt="A year of GitHub contributions" src="https://YOUR-APP.vercel.app/activity?username=YOU">
+</picture>
+```
+
 ## Cards
 
 | Path | Shows | Its own options |
