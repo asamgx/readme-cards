@@ -6,6 +6,8 @@ export type Language = { name: string; percent: number; color: string };
 export type Run = { length: number; start: string; end: string };
 export type Streak = { today: string; total: number; first: string; current: Run; longest: Run };
 export type StreakKey = "current" | "total" | "longest";
+/** The last year, week by week. `level` is GitHub's own shade, from 0 (empty) to 4. */
+export type Activity = { total: number; weeks: { date: string; count: number; level: number }[][] };
 export type Repo = { name: string; description: string; language?: { name: string; color: string }; stars: number };
 
 /** What a design needs to know besides the numbers. */
@@ -25,6 +27,7 @@ export type Design = {
   langs(data: Language[], look: Look): string;
   streak(data: Streak, show: StreakKey[], look: Look): string;
   pin(data: Repo, look: Look): string;
+  activity(data: Activity, look: Look): string;
 };
 
 /** A problem the person using the URL can fix. The message is shown on the card. */

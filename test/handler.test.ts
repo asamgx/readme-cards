@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { forget, topLanguages } from "../src/github.ts";
-import { handle } from "../src/handler.ts";
+import { handle, openLatest } from "../src/handler.ts";
 import type { Card } from "../src/options.ts";
+import { checkToken } from "../src/token-check.ts";
 import { checkSvg } from "./svg.ts";
 
 const TOKEN = "secret-token-value";
@@ -16,11 +17,15 @@ const today = new Date().toISOString().slice(0, 10);
 const lang = (name: string, size: number) => ({ size, node: { name, color: "#123456" } });
 const page = (nodes: unknown[], next: string | null = null) => ({ data: { user: { repositories: { nodes, pageInfo: { hasNextPage: !!next, endCursor: next } } } } });
 
+const node = (name: string, more = {}) => ({ name, description: `About ${name}`, isPrivate: false, isArchived: false, stargazerCount: 2, primaryLanguage: null, ...more });
+
 function github(url: string, query: string, vars: Record<string, string>): unknown {
   if (url.includes("/search/commits")) return { total_count: 3943, incomplete_results: false };
   if (query.includes("pullRequests")) return { data: { user: { name: "Andrew", login: "asamgx", pullRequests: { totalCount: 584 }, issues: { totalCount: 0 } } } };
   if (query.includes("stargazerCount}")) return vars.after ? page([{ stargazerCount: 1 }]) : page([{ stargazerCount: 60 }, { stargazerCount: 40 }], "next");
   if (query.includes("languages(")) return page([{ languages: { edges: [lang("Go", 300), lang("HTML", 900)] } }, { languages: { edges: [lang("Go", 300), lang("Lua", 200)] } }]);
+  if (query.includes("contributionLevel")) return { data: { user: { contributionsCollection: { contributionCalendar: { totalContributions: 5, weeks: [{ contributionDays: [{ date: today, contributionCount: 5, contributionLevel: "FOURTH_QUARTILE" }] }] } } } } };
+  if (query.includes("PUSHED_AT")) return { data: { user: { repositories: { nodes: [node("asamgx"), node("secret", { isPrivate: true }), node("old", { isArchived: true }), node("Newest"), node("second")] } } } };
   if (query.includes("contributionYears")) return { data: { user: { contributionsCollection: { contributionYears: [Number(today.slice(0, 4))] } } } };
   if (query.includes("contributionCalendar")) return { data: { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: today, contributionCount: 5 }] }] } } } } };
   if (query.includes("repository(")) return { data: { repository: { name: "echo-engine", description: "An HTTP service", isPrivate: vars.name === "hidden", stargazerCount: 1, primaryLanguage: null } } };
@@ -130,4 +135,39 @@ test("when GitHub fails the answer is a 503, so Vercel keeps the old card", asyn
 test("a missing token is explained", async () => {
   delete process.env.GITHUB_TOKEN;
   assert.match((await get("stats", "username=asamgx")).svg, /GITHUB_TOKEN is not set/);
+});
+
+test("activity draws", async () => {
+  assert.match((await get("activity", "username=asamgx")).svg, /5 contributions in the last year/);
+});
+
+test("repo=latest skips the profile repo, private and archived repos, and any that are hidden", async () => {
+  assert.match((await get("pin", "username=asamgx&repo=latest")).svg, /Newest: About Newest/);
+  assert.match((await get("pin", "username=asamgx&repo=latest&hide=newest")).svg, /second: About second/);
+  assert.equal((await get("pin", "username=asamgx&repo=latest&hide=newest,second")).failed, true);
+});
+
+test("latest sends people to the repo on GitHub, and only for allowed users", async () => {
+  const open = (q: string) => openLatest(new Request(`https://cards.test/latest?${q}`));
+  const res = await open("username=asamgx");
+  assert.deepEqual([res.status, res.headers.get("location")], [302, "https://github.com/asamgx/Newest"]);
+  assert.equal((await open("username=evil.com/x")).status, 404);
+  forget();
+  reply = () => new Response("no", { status: 502 });
+  assert.equal((await open("username=asamgx")).headers.get("location"), "https://github.com/asamgx?tab=repositories");
+});
+
+test("the token check sends one reminder, and only in the last 30 days", async () => {
+  process.env.VERCEL_GIT_REPO_OWNER = "asamgx";
+  process.env.VERCEL_GIT_REPO_SLUG = "readme-cards";
+  reply = (url) => url.endsWith("/user") ? new Response("{}", { headers: { "github-authentication-token-expiration": "2027-12-28 22:00:00 UTC" } }) : new Response(null, { status: 204 });
+  assert.match(await checkToken(new Date("2027-11-27T08:00:00Z")), /expires in 31 days\.$/);
+  assert.equal(calls.length, 1);
+  assert.match(await checkToken(new Date("2027-11-29T08:00:00Z")), /Sent a reminder/);
+  assert.equal(calls.at(-1)!.url, "https://api.github.com/repos/asamgx/readme-cards/dispatches");
+  assert.deepEqual((calls.at(-1)!.body as unknown as { client_payload: unknown }).client_payload, { date: "2027-12-28" });
+  reply = () => new Response("{}");
+  assert.match(await checkToken(new Date()), /no expiry/);
+  reply = () => new Response("no", { status: 401 });
+  await assert.rejects(checkToken(new Date()), /status 401/);
 });

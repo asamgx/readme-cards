@@ -73,7 +73,9 @@ export class Pen {
     if (max) {
       const wide = this.measure(s, size, bold, track);
       if (wide > max) {
-        const shrunk = Math.max(size * 0.7, size * (max / wide));
+        // Words can be cut once they get too small. A cut number would be wrong, so those keep shrinking.
+        const least = /^[\d.,KM%]+$/.test(s) ? 0 : 0.7;
+        const shrunk = size * Math.max(least, max / wide);
         track *= shrunk / size;
         size = shrunk;
         s = this.cut(s, size, max + 0.01, bold, track);

@@ -2,7 +2,7 @@ import { box, flame, icon, move, Pen } from "../draw.ts";
 import { plural } from "../format.ts";
 import type { Tile } from "../themes.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, number, repoFacts, statLabel, streakItems } from "./shared.ts";
+import { describe, months, number, repoFacts, statLabel, streakItems, weekBars } from "./shared.ts";
 
 const pen = new Pen("rethink");
 const GAP = 6;
@@ -106,5 +106,17 @@ export const blocks: Design = {
       + pen.wrap(d.description, 13, max, 2).map((l, i) => pen.text(16, 60 + i * 18, l, { size: 13, fill: text })).join("")
       + repoFacts(pen, d, look, 16, 106, { size: 13, fill: text, icon: star, mark: "none" });
     return pen.svg(look.width, 120, describe.pin(d), body);
+  },
+
+  activity(d, look) {
+    const { yellow, plain } = look.theme.tiles!;
+    const w = Math.max(170, Math.round(look.width * 0.29));
+    const x = w + GAP;
+    const inner = look.width - x - 32;
+    const body = mosaic([{ value: number(d.total, look, true), label: plural(d.total, "contribution"), detail: "in the last year", tile: yellow }], w, 1)
+      + box(x, 0, look.width - x, HEIGHT, plain.fill, 12)
+      + weekBars(d, x + 16, 158, inner, 136, look.theme.icon, 2)
+      + months(pen, d, x + 16, 180, inner / d.weeks.length, plain.text);
+    return finish(look, HEIGHT, describe.activity(d), body);
   },
 };

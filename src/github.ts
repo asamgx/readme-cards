@@ -1,5 +1,5 @@
 import { calculateStreak, type Day } from "./streak.ts";
-import { CardError, type Language, type Repo, type Stats, type Streak } from "./types.ts";
+import { CardError, type Activity, type Language, type Repo, type Stats, type Streak } from "./types.ts";
 
 type GraphError = { type?: string; message: string };
 
@@ -111,16 +111,47 @@ export const getStreak = (login: string): Promise<Streak> =>
     return calculateStreak(days, new Date().toISOString().slice(0, 10));
   });
 
+const LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
+
+export const getActivity = (login: string): Promise<Activity> =>
+  remember(`activity:${login}`, async () => {
+    type Calendar = { totalContributions: number; weeks: { contributionDays: { date: string; contributionCount: number; contributionLevel: string }[] }[] };
+    const { user } = await graphql<{ user: { contributionsCollection: { contributionCalendar: Calendar } } }>(
+      "query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}", { login });
+    const { totalContributions, weeks } = user.contributionsCollection.contributionCalendar;
+    return {
+      total: totalContributions,
+      weeks: weeks.map((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount, level: Math.max(0, LEVELS.indexOf(d.contributionLevel)) }))),
+    };
+  });
+
+type RepoNode = { name: string; description: string | null; isPrivate: boolean; stargazerCount: number; primaryLanguage: { name: string; color: string | null } | null };
+const REPO_FIELDS = "name description isPrivate stargazerCount primaryLanguage{name color}";
+const toRepo = (r: RepoNode): Repo => ({
+  name: r.name,
+  description: r.description ?? "",
+  stars: r.stargazerCount,
+  ...(r.primaryLanguage && { language: { name: r.primaryLanguage.name, color: r.primaryLanguage.color ?? "#858585" } }),
+});
+
+/** The public repo pushed to most recently. Skips forks, archived repos, the profile repo and any in `skip`. */
+export async function getLatestRepo(login: string, skip: string[]): Promise<Repo> {
+  const repos = await remember(`latest:${login}`, async () => {
+    const { user } = await graphql<{ user: { repositories: { nodes: (RepoNode & { isArchived: boolean })[] } } }>(
+      `query($login:String!){user(login:$login){repositories(first:50,privacy:PUBLIC,isFork:false,ownerAffiliations:OWNER,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{${REPO_FIELDS} isArchived}}}}`, { login });
+    return user.repositories.nodes.filter((r) => !r.isPrivate && !r.isArchived);
+  });
+  const skipped = new Set([login, ...skip].map((s) => s.toLowerCase()));
+  const latest = repos.find((r) => !skipped.has(r.name.toLowerCase()));
+  if (!latest) throw new CardError("There is no public repo to show.");
+  return toRepo(latest);
+}
+
 export const getRepo = (login: string, name: string): Promise<Repo> =>
   remember(`pin:${login}/${name.toLowerCase()}`, async () => {
-    const { repository: r } = await graphql<{ repository: { name: string; description: string | null; isPrivate: boolean; stargazerCount: number; primaryLanguage: { name: string; color: string | null } | null } }>(
-      "query($login:String!,$name:String!){repository(owner:$login,name:$name){name description isPrivate stargazerCount primaryLanguage{name color}}}", { login, name });
+    const { repository } = await graphql<{ repository: RepoNode }>(
+      `query($login:String!,$name:String!){repository(owner:$login,name:$name){${REPO_FIELDS}}}`, { login, name });
     // The token may be able to read private repos. Never show one, or admit that it exists.
-    if (r.isPrivate) throw new CardError("GitHub has no user or repo with that name.");
-    return {
-      name: r.name,
-      description: r.description ?? "",
-      stars: r.stargazerCount,
-      ...(r.primaryLanguage && { language: { name: r.primaryLanguage.name, color: r.primaryLanguage.color ?? "#858585" } }),
-    };
+    if (repository.isPrivate) throw new CardError("GitHub has no user or repo with that name.");
+    return toRepo(repository);
   });

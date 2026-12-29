@@ -1,6 +1,7 @@
 import { bar, box, flame, icon, move, Pen } from "../draw.ts";
+import { plural } from "../format.ts";
 import type { Design, Look, StatKey, StreakKey } from "../types.ts";
-import { describe, legend, number, repoFacts, streakItems } from "./shared.ts";
+import { describe, legend, months, number, repoFacts, streakItems, weekTotals } from "./shared.ts";
 
 const pen = new Pen("system");
 const labels: Record<StatKey, string> = { commits: "Commits", prs: "Pull requests", stars: "Stars", issues: "Issues" };
@@ -59,5 +60,17 @@ export const tidy: Design = {
       + pen.wrap(d.description, 12.5, look.width - 48, 2).map((l, i) => pen.text(24, 60 + i * 18, l, { size: 12.5, fill: c.text })).join("")
       + repoFacts(pen, d, look, 24, 103, { size: 12, fill: c.soft, icon: c.icon, mark: "dot" });
     return pen.svg(look.width, 120, describe.pin(d), body);
+  },
+
+  activity(d, look) {
+    const c = look.theme;
+    const totals = weekTotals(d);
+    const top = Math.max(1, ...totals);
+    const step = (look.width - 48) / Math.max(1, totals.length - 1);
+    const points = totals.map((n, i) => `${(24 + i * step).toFixed(1)} ${(166 - (n / top) * 78).toFixed(1)}`).join("L");
+    const body = pen.text(24, 66, `${number(d.total, look)} ${plural(d.total, "contribution")}, up to ${number(top, look)} in a week`, { size: 14, fill: c.text, max: look.width - 48 })
+      + `<path d="M24 166.5H${look.width - 24}" stroke="${c.line}"/><path d="M24 166L${points}L${look.width - 24} 166Z" fill="${c.icon}" fill-opacity="0.18"/><path d="M${points}" fill="none" stroke="${c.icon}" stroke-width="2" stroke-linejoin="round"/>`
+      + months(pen, d, 24, 186, (look.width - 48) / d.weeks.length, c.soft);
+    return card(look, 202, describe.activity(d), look.title ?? "Last year", body);
   },
 };

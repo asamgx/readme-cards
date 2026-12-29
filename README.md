@@ -39,7 +39,7 @@ Create a [classic token](https://github.com/settings/tokens/new?description=read
 | `read:user` | Reads your profile and contributions |
 | `repo` | Counts your private repos too. It can also **write** to your repos, so keep the token safe. Leave it out if you only want public numbers |
 
-Note when the token expires. The cards stop updating on that day, until you put a new token in Vercel and deploy again.
+The cards stop updating when the token expires, until you put a new one in Vercel and deploy again. Every Monday the app checks the date. In the last 30 days it opens an issue in your copy of this repo to remind you. For that, the token needs the `repo` scope, and GitHub Actions and Issues must be on in your copy.
 
 ### 2. Deploy
 
@@ -66,7 +66,8 @@ Replace `YOUR-APP` and `YOU`. This shows the light or dark card to match each vi
 | `/stats` | All-time commits, pull requests, stars, issues | `hide`: any of `commits`, `prs`, `stars`, `issues` |
 | `/top-langs` | Your most used languages | `langs_count`: 1 to 8. `hide`: language names |
 | `/streak` | Current streak, longest streak, total contributions | `hide`: any of `current`, `longest`, `total` |
-| `/pin` | One public repo | `repo`: its name (required) |
+| `/activity` | Your last year of contributions, week by week | |
+| `/pin` | One public repo | `repo`: its name, or `latest` for the one you pushed to last. `hide`: repos that `latest` should skip |
 
 Every card needs `username`. These options work on all of them:
 
@@ -76,10 +77,22 @@ Every card needs `username`. These options work on all of them:
 | `theme` | `light`, `dark` | `light` |
 | `title` | Your own heading. On `/pin` it replaces the repo name | Depends on the design |
 | `hide_title` | `true`, `false` | `false` |
-| `width` | Pixels, up to 900 | 420, 380, 495 and 400, in the order above |
+| `width` | Pixels, up to 900 | 420, 380, 495, 804 and 400, in the order above |
 | `show_icons` | `true`, `false` | `true` |
 | `short_numbers` | `true` for 3.9K, `false` for 3,943 | Depends on the design |
 | `bg_color`, `title_color`, `icon_color`, `text_color` | Hex color, such as `1F222E` | From the theme |
+
+### Show your latest project
+
+`repo=latest` picks the public repo you pushed to last. It skips forks, archived repos and your profile repo. A link in a README can't change by itself, so point it at `/latest`, which sends people to the same repo:
+
+```html
+<a href="https://YOUR-APP.vercel.app/latest?username=YOU">
+  <img alt="My latest project" src="https://YOUR-APP.vercel.app/pin?username=YOU&repo=latest">
+</a>
+```
+
+If you use `hide`, add it to both links.
 
 ## Designs
 
@@ -118,6 +131,15 @@ Every card needs `username`. These options work on all of them:
   <img alt="Streak card in the unwrapped design" src="https://readme-cards-rust.vercel.app/streak?username=asamgx&design=unwrapped">
 </picture>
 
+### The activity card
+
+It follows the design you choose, like every other card. This is `design=squares`:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://readme-cards-rust.vercel.app/activity?username=asamgx&design=squares&theme=dark">
+  <img alt="A year of contributions in the squares design" src="https://readme-cards-rust.vercel.app/activity?username=asamgx&design=squares">
+</picture>
+
 ## Good to know
 
 - **Your numbers are public.** Anyone can open your card links. With the `repo` scope, commit counts and languages include your private repos. `/pin` never shows a private repo.
@@ -130,7 +152,7 @@ You need Node 22.
 
 ```sh
 npm install
-npm test                     # fixed sample data, never calls GitHub
+npm test                     # fixed sample data, never calls GitHub. Also runs in every Vercel build
 npm run samples              # draws every design into samples/index.html
 cp .env.example .env.local   # then add your token
 npm run dev                  # http://localhost:3000/stats?username=YOU

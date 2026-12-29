@@ -1,7 +1,7 @@
 import { box, icon, move, Pen, visible } from "../draw.ts";
 import { list, plural, short } from "../format.ts";
 import type { Design, Language, Look, StatKey } from "../types.ts";
-import { describe, legend, number, repoFacts, statLabel, streakItems } from "./shared.ts";
+import { describe, legend, months, number, repoFacts, statLabel, streakItems } from "./shared.ts";
 
 const pen = new Pen("system");
 const STEP = 13;
@@ -104,5 +104,22 @@ export const squares: Design = {
       + pen.wrap(d.description, 13, look.width - 40, 2).map((l, i) => pen.text(20, 58 + i * 18, l, { size: 13, fill: c.soft })).join("")
       + repoFacts(pen, d, look, 20, 102, { size: 13, fill: c.text, icon: c.soft, mark: "square" });
     return pen.svg(look.width, 120, describe.pin(d), body);
+  },
+
+  activity(d, look) {
+    const c = look.theme;
+    const step = (look.width - 40) / (d.weeks.length - 0.23);
+    const size = step * 0.77;
+    const shade = [0, 0.3, 0.52, 0.76, 1];
+    const square = (x: number, y: number, level: number, s = size) => box(x, y, s, s, c.empty!, 2) + (level ? box(x, y, s, s, c.icon, 2, `fill-opacity="${shade[level]}"`) : "");
+    // The first week can start midweek, so each square is placed by its own weekday.
+    const grid = d.weeks.map((w, i) => w.map((day) => square(20 + i * step, 36 + new Date(day.date + "T00:00:00Z").getUTCDay() * step, day.level)).join("")).join("");
+    const y = 36 + 7 * step + 16;
+    const right = look.width - 20;
+    const key = pen.text(right, y, "More", { size: 12, fill: c.soft, anchor: "end" })
+      + shade.map((_, i) => square(right - 104 + i * 14, y - 9.5, i, 10)).join("")
+      + pen.text(right - 110, y, "Less", { size: 12, fill: c.soft, anchor: "end" });
+    const words = pen.text(20, y, `${number(d.total, look)} ${plural(d.total, "contribution")} in the last year`, { size: 13, fill: c.text, max: look.width - 190 });
+    return card(look, y + 18, describe.activity(d), months(pen, d, 20, 26, step, c.soft) + grid + words + key);
   },
 };

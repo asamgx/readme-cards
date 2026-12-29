@@ -1,6 +1,6 @@
 import { box, dot, icon, visible, type Pen } from "../draw.ts";
 import { day, full, list, plural, range, short } from "../format.ts";
-import type { Language, Look, Repo, StatKey, Stats, Streak, StreakKey } from "../types.ts";
+import type { Activity, Language, Look, Repo, StatKey, Stats, Streak, StreakKey } from "../types.ts";
 
 export const number = (n: number, look: Look, shortByDefault = false) => ((look.short ?? shortByDefault) ? short(n) : full(n));
 
@@ -25,8 +25,40 @@ export const describe = {
     streakItems(d, show)
       .map(({ key, value, dates }) => list(key === "total" ? `${full(value)} ${plural(value, "contribution")}` : `${key} streak ${value} ${plural(value, "day")}`, dates))
       .join("; "),
+  activity: (d: Activity) => `${full(d.total)} ${plural(d.total, "contribution")} in the last year. The busiest week had ${full(Math.max(0, ...weekTotals(d)))}`,
   pin: (d: Repo) => [d.name, d.description].filter(Boolean).join(": "),
 };
+
+export const weekTotals = (d: Activity) => d.weeks.map((w) => w.reduce((n, day) => n + day.count, 0));
+
+/** Month names above or below a chart with one column per week. Drops any that would touch. */
+export function months(pen: Pen, d: Activity, x: number, y: number, step: number, fill: string, size = 12): string {
+  const starts = d.weeks.flatMap((w, i) => {
+    const month = w[0]?.date.slice(0, 7);
+    return month && month !== d.weeks[i - 1]?.[0]?.date.slice(0, 7) ? [{ i, name: day(month + "-01", false).slice(0, 3) }] : [];
+  });
+  const room = 34;
+  if (starts[1] && starts[1].i * step < room) starts.shift();
+  const end = x + d.weeks.length * step;
+  let free = -Infinity;
+  return starts.map(({ i, name }) => {
+    const at = x + i * step;
+    if (at < free || at + 24 > end) return "";
+    free = at + room;
+    return pen.text(at, y, name, { size, fill });
+  }).join("");
+}
+
+/** One bar per week, standing on `base`. */
+export function weekBars(d: Activity, x: number, base: number, width: number, height: number, fill: string, radius = 1): string {
+  const totals = weekTotals(d);
+  const step = width / Math.max(1, totals.length);
+  const scale = height / Math.max(1, ...totals);
+  return totals.map((n, i) => {
+    const h = n ? Math.max(2, n * scale) : 1;
+    return box(x + i * step, base - h, step * 0.74, h, fill, radius, n ? "" : 'fill-opacity="0.35"');
+  }).join("");
+}
 
 /** Languages in two columns, each with a color key and a percentage. */
 export function legend(pen: Pen, langs: Language[], look: Look, o: { x: number; y: number; step: number; size: number; mark: "dot" | "square" | "underline"; gap: number }): string {

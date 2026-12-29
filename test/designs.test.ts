@@ -33,6 +33,8 @@ for (const name of designNames) {
       checkSvg(d.pin(sample.repo, look("pin")));
       checkSvg(d.pin({ name: nasty, description: nasty, stars: 12_345 }, look("pin")));
       checkSvg(d.pin({ name: "a", description: "", stars: 0 }, look("pin")));
+      checkSvg(d.activity(sample.activity, look("activity")));
+      checkSvg(d.activity({ total: 0, weeks: [[{ date: "2026-12-29", count: 0, level: 0 }]] }, look("activity")));
     }
   });
 
@@ -50,6 +52,17 @@ for (const name of designNames) {
     if (name !== "sentences") assert.ok(svg.includes("#0d0e0f"));
   });
 }
+
+test("numbers are never cut short", () => {
+  const huge = { ...sample.stats, commits: 1_234_567, prs: 123_456, stars: 98_765, issues: 45_678 };
+  for (const name of designNames) for (const short of ["", "true", "false"]) {
+    const look = (card: Card) => readLook(new URLSearchParams(`design=${name}&short_numbers=${short}&width=${widths[card][1]}`), card).look;
+    const d = designs[name];
+    for (const svg of [d.stats(huge, ["commits", "prs", "stars", "issues"], look("stats")), d.activity({ ...sample.activity, total: 1_234_567 }, look("activity")), d.streak({ ...sample.streak, total: 1_234_567 }, ["current", "total", "longest"], look("streak"))]) {
+      assert.doesNotMatch(svg, />[\d.,]+…</, name);
+    }
+  }
+});
 
 test("language squares always add up", () => {
   for (const n of [80, 130, 330]) assert.equal(shareOut(sample.langs, n).reduce((a, b) => a + b), n);

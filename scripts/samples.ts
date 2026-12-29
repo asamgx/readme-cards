@@ -11,7 +11,7 @@ const out = new URL("../samples/", import.meta.url);
 mkdirSync(out, { recursive: true });
 const extra = new URLSearchParams(process.argv[2] ?? "");
 const keep = <T extends string>(...keys: T[]) => keys.filter((k) => !extra.get("drop")?.includes(k));
-const cards: Card[] = ["streak", "stats", "top-langs", "pin"];
+const cards: Card[] = ["streak", "stats", "top-langs", "pin", "activity"];
 let html = '<!doctype html><meta charset="utf-8"><title>Samples</title><style>body{margin:0;font:14px system-ui}div{display:flex}section{width:860px;padding:14px;text-align:center}section+section{background:#0d1117}img{margin:2px}</style>';
 
 for (const name of designNames) {
@@ -24,6 +24,7 @@ for (const name of designNames) {
       const d = designs[name];
       const svg = card === "stats" ? d.stats(sample.stats, keep<StatKey>("commits", "prs", "stars", "issues"), look)
         : card === "top-langs" ? d.langs(sample.langs, look)
+        : card === "activity" ? d.activity(sample.activity, look)
         : card === "streak" ? d.streak(sample.streak, keep<StreakKey>("current", "total", "longest"), look)
         : d.pin(sample.repo, look);
       writeFileSync(new URL(`${name}-${card}-${theme}.svg`, out), svg);

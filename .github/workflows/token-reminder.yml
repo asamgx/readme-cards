@@ -1,0 +1,29 @@
+# Started by src/token-check.ts when the GitHub token on Vercel is about to expire.
+name: Token reminder
+on:
+  repository_dispatch:
+    types: [token-expiring]
+permissions:
+  issues: write
+concurrency: token-reminder
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      DATE: ${{ github.event.client_payload.date }}
+    steps:
+      - name: Open an issue, once per expiry date
+        run: |
+          [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Not a date"; exit 1; }
+          title="The GitHub token expires on $DATE"
+          found=$(gh issue list --state all --limit 200 --json title --jq "map(select(.title == \"$title\")) | length")
+          if [ "$found" != 0 ]; then echo "Already reported"; exit 0; fi
+          gh issue create --title "$title" --assignee "$OWNER" --body "The cards stop updating on that day.
+
+          1. Create a new [classic token](https://github.com/settings/tokens/new?description=readme-cards&scopes=repo,read:user).
+          2. Replace \`GITHUB_TOKEN\` in the Vercel project's environment variables.
+          3. Deploy again, then revoke the old token."
