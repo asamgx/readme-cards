@@ -5,7 +5,7 @@
   "outputDirectory": "public",
   "rewrites": [
     {
-      "source": "/:card(stats|top-langs|streak|pin|activity|latest)",
+      "source": "/:card(stats|top-langs|streak|pin|activity|year|latest)",
       "destination": "/api/:card"
     }
   ],

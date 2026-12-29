@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { forget, topLanguages } from "../src/github.ts";
+import { forget, getYear, topLanguages } from "../src/github.ts";
 import { handle, openLatest } from "../src/handler.ts";
 import type { Card } from "../src/options.ts";
 import { checkToken } from "../src/token-check.ts";
@@ -26,6 +26,7 @@ function github(url: string, query: string, vars: Record<string, string>): unkno
   if (query.includes("languages(")) return page([{ languages: { edges: [lang("Go", 300), lang("HTML", 900)] } }, { languages: { edges: [lang("Go", 300), lang("Lua", 200)] } }]);
   if (query.includes("contributionLevel")) return { data: { user: { contributionsCollection: { contributionCalendar: { totalContributions: 5, weeks: [{ contributionDays: [{ date: today, contributionCount: 5, contributionLevel: "FOURTH_QUARTILE" }] }] } } } } };
   if (query.includes("PUSHED_AT")) return { data: { user: { repositories: { nodes: [node("asamgx"), node("secret", { isPrivate: true }), node("old", { isArchived: true }), node("Newest"), node("second")] } } } };
+  if (query.includes("totalPullRequestContributions")) return { data: { user: { contributionsCollection: { totalPullRequestContributions: 7, contributionCalendar: { totalContributions: 12, weeks: [{ contributionDays: [{ contributionCount: 12 }, { contributionCount: 0 }] }] } } } } };
   if (query.includes("contributionYears")) return { data: { user: { contributionsCollection: { contributionYears: [Number(today.slice(0, 4))] } } } };
   if (query.includes("contributionCalendar")) return { data: { user: { contributionsCollection: { contributionCalendar: { weeks: [{ contributionDays: [{ date: today, contributionCount: 5 }] }] } } } } };
   if (query.includes("repository(")) return { data: { repository: { name: "echo-engine", description: "An HTTP service", isPrivate: vars.name === "hidden", stargazerCount: 1, primaryLanguage: null } } };
@@ -170,4 +171,13 @@ test("the token check sends one reminder, and only in the last 30 days", async (
   assert.match(await checkToken(new Date()), /no expiry/);
   reply = () => new Response("no", { status: 401 });
   await assert.rejects(checkToken(new Date()), /status 401/);
+});
+
+test("year counts both years up to the same day, also on 29 February", async () => {
+  assert.match((await get("year", "username=asamgx&hide=commits")).svg, /12 contributions, was 12; 7 pull requests, was 7; 1 active day, was 1/);
+  forget();
+  calls = [];
+  await getYear("asamgx", new Date("2028-02-29T12:00:00Z"));
+  assert.deepEqual(calls.flatMap((c) => c.body ? [`${c.body.variables.from} ${c.body.variables.to}`] : []), ["2028-01-01T00:00:00Z 2028-02-29T23:59:59Z", "2027-01-01T00:00:00Z 2027-02-28T23:59:59Z"]);
+  assert.deepEqual(calls.flatMap((c) => c.body ? [] : [new URL(c.url).searchParams.get("q")]), ["author:asamgx author-date:2028-01-01..2028-02-29", "author:asamgx author-date:2027-01-01..2027-02-28"]);
 });

@@ -8,6 +8,9 @@ export type Streak = { today: string; total: number; first: string; current: Run
 export type StreakKey = "current" | "total" | "longest";
 /** The last year, week by week. `level` is GitHub's own shade, from 0 (empty) to 4. */
 export type Activity = { total: number; weeks: { date: string; count: number; level: number }[][] };
+export type YearKey = "contributions" | "commits" | "prs" | "days";
+/** This year so far, and last year up to the same day. */
+export type Year = { year: number; now: Record<YearKey, number>; before: Record<YearKey, number> };
 export type Repo = { name: string; description: string; language?: { name: string; color: string }; stars: number };
 
 /** What a design needs to know besides the numbers. */
@@ -28,6 +31,7 @@ export type Design = {
   streak(data: Streak, show: StreakKey[], look: Look): string;
   pin(data: Repo, look: Look): string;
   activity(data: Activity, look: Look): string;
+  year(data: Year, show: YearKey[], look: Look): string;
 };
 
 /** A problem the person using the URL can fix. The message is shown on the card. */

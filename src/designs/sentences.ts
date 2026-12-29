@@ -1,15 +1,20 @@
 import { bar, box, escape, move, Pen } from "../draw.ts";
 import { day, plural, range } from "../format.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, legend, number, repoFacts, statLabel, weekBars, weekTotals } from "./shared.ts";
+import { describe, legend, number, repoFacts, statLabel, versus, weekBars, weekTotals, yearLabel } from "./shared.ts";
 
 const pen = new Pen("system");
+
+/** The largest size, up to `size`, at which the text fits the card. */
+function fit(s: string, look: Look, size = 25): number {
+  const wide = s.split("**").reduce((n, p, i) => n + pen.measure(p, size, i % 2 === 1), 0);
+  return Math.min(size, size * ((look.width - 16) / wide));
+}
 
 /** Text with **bold** parts, shrunk to fit the card. */
 function line(y: number, s: string, look: Look, size = 25): string {
   const parts = s.split("**");
-  const wide = parts.reduce((n, p, i) => n + pen.measure(p, size, i % 2 === 1), 0);
-  size = Math.min(size, size * ((look.width - 16) / wide));
+  size = fit(s, look, size);
   const spans = parts.map((p, i) => (i % 2 ? `<tspan font-weight="600" fill="${look.theme.text}">${escape(p)}</tspan>` : escape(p)));
   return `<text x="8" y="${y}" font-size="${size.toFixed(1)}" letter-spacing="${size > 18 ? -0.3 : 0}" fill="${look.theme.soft}">${spans.join("")}</text>`;
 }
@@ -74,5 +79,14 @@ export const sentences: Design = {
       + line(76, `The busiest week had **${number(Math.max(0, ...weekTotals(d)), look)}**.`, look)
       + weekBars(d, 8, 142, look.width - 16, 46, look.theme.icon);
     return page(look, 150, describe.activity(d), body);
+  },
+
+  year(d, show, look) {
+    const rows = show.map((key, i) => {
+      const last = i === show.length - 1;
+      return `${last && i ? "and " : ""}**${number(d.now[key], look)} ${yearLabel(key, d.now[key])}**${i ? "" : ` in ${d.year}`}, ${versus(d, key, look)}${last ? "." : ","}`;
+    });
+    const size = Math.min(...rows.map((s) => fit(s, look)));
+    return page(look, 51 + rows.length * 36, describe.year(d, show), rows.map((s, i) => line(48 + i * 36, s, look, size)).join(""));
   },
 };

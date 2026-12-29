@@ -1,7 +1,7 @@
-import { box, icon, move, Pen, visible } from "../draw.ts";
+import { box, icon, move, Pen, visible, type IconName } from "../draw.ts";
 import { list, plural, short } from "../format.ts";
-import type { Design, Language, Look, StatKey } from "../types.ts";
-import { describe, legend, months, number, repoFacts, statLabel, streakItems } from "./shared.ts";
+import type { Design, Language, Look } from "../types.ts";
+import { describe, legend, months, number, repoFacts, statLabel, streakItems, versus, yearLabel } from "./shared.ts";
 
 const pen = new Pen("system");
 const STEP = 13;
@@ -41,7 +41,7 @@ function card(look: Look, height: number, label: string, body: string): string {
     + (look.title ? pen.text(margin(look.width), 31, look.title, { size: 15, bold: true, fill: title, max: look.width - 44 }) : "") + move(top, body));
 }
 
-type Fact = { value: string; label: string; key?: StatKey };
+type Fact = { value: string; label: string; key?: IconName; note?: string };
 function facts(items: Fact[], look: Look): string {
   const left = margin(look.width);
   const room = look.width - left * 2;
@@ -50,9 +50,13 @@ function facts(items: Fact[], look: Look): string {
     const mark = look.icons && f.key;
     const x = left + room * starts[i]! + (mark ? 23 : 0);
     const max = left + room * (starts[i + 1] ?? 1) - x - (i < items.length - 1 ? 8 : 0);
+    // A card with notes has longer words, so they start under the icon.
+    const start = f.note && mark ? x - 23 : x;
+    const small = { size: 13, fill: look.theme.soft, max: Math.max(max + x - start, 30) };
     return (mark ? icon(f.key!, x - 23, 147, look.theme.soft) : "")
       + pen.text(x, 160, f.value, { size: 15, bold: true, fill: look.theme.text, max })
-      + pen.text(x, 179, f.label, { size: 13, fill: look.theme.soft, max: Math.max(max, 30) });
+      + pen.text(start, 179, f.label, small)
+      + (f.note ? pen.text(start, 197, f.note, small) : "");
   }).join("");
 }
 
@@ -121,5 +125,14 @@ export const squares: Design = {
       + pen.text(right - 110, y, "Less", { size: 12, fill: c.soft, anchor: "end" });
     const words = pen.text(20, y, `${number(d.total, look)} ${plural(d.total, "contribution")} in the last year`, { size: 13, fill: c.text, max: look.width - 190 });
     return card(look, y + 18, describe.activity(d), months(pen, d, 20, 26, step, c.soft) + grid + words + key);
+  },
+
+  year(d, show, look) {
+    const [hero, ...rest] = show;
+    const n = d.now[hero!];
+    const body = graph(look.short ? [short(n)] : [String(n), short(n)], look)
+      + pen.text(margin(look.width), 135, `${yearLabel(hero!, n)} in ${d.year}, ${versus(d, hero!, look)}`, { size: 13, fill: look.theme.soft, max: look.width - margin(look.width) * 2 })
+      + facts(rest.map((key) => ({ key, value: number(d.now[key], look), label: yearLabel(key, d.now[key]), note: versus(d, key, look) })), look);
+    return card(look, rest.length ? 213 : 152, describe.year(d, show), body);
   },
 };

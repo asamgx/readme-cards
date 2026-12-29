@@ -5,13 +5,14 @@ import { errorCard } from "../src/error-card.ts";
 import { designs } from "../src/handler.ts";
 import { readLook, widths, type Card } from "../src/options.ts";
 import { designNames, paletteNames, palettes } from "../src/themes.ts";
-import type { StatKey, StreakKey } from "../src/types.ts";
+import type { StatKey, StreakKey, YearKey } from "../src/types.ts";
 import * as sample from "./sample.ts";
 import { checkSvg } from "./svg.ts";
 
 const subsets = <T>(all: T[]) => Array.from({ length: 2 ** all.length - 1 }, (_, i) => all.filter((_, b) => ((i + 1) >> b) & 1));
 const stats = subsets<StatKey>(["commits", "prs", "stars", "issues"]);
 const streaks = subsets<StreakKey>(["current", "total", "longest"]);
+const years = subsets<YearKey>(["contributions", "commits", "prs", "days"]);
 const none = { length: 0, start: "", end: "" };
 const nasty = `<script>&"'\u0000]]> ** 日本語 😀 ${"long ".repeat(40)}`;
 
@@ -28,6 +29,10 @@ for (const name of designNames) {
         checkSvg(d.streak(sample.streak, show, look("streak")));
         checkSvg(d.streak({ today: "2026-01-01", total: 0, first: "", current: none, longest: none }, show, look("streak")));
         checkSvg(d.streak({ ...sample.streak, total: 1_234_567, current: { length: 1234, start: "2023-08-14", end: "2026-12-29" } }, show, look("streak")));
+      }
+      for (const show of years) {
+        checkSvg(d.year(sample.year, show, look("year")));
+        checkSvg(d.year({ year: 2027, now: { contributions: 1, commits: 0, prs: 1, days: 1 }, before: { contributions: 1_234_567, commits: 98_765, prs: 0, days: 1 } }, show, look("year")));
       }
       for (let n = 1; n <= 8; n++) checkSvg(d.langs(sample.langs.slice(0, n).map((l) => ({ ...l, name: n === 3 ? nasty : l.name })), look("top-langs")));
       checkSvg(d.pin(sample.repo, look("pin")));
@@ -58,9 +63,16 @@ test("numbers are never cut short", () => {
   for (const name of designNames) for (const short of ["", "true", "false"]) {
     const look = (card: Card) => readLook(new URLSearchParams(`design=${name}&short_numbers=${short}&width=${widths[card][1]}`), card).look;
     const d = designs[name];
-    for (const svg of [d.stats(huge, ["commits", "prs", "stars", "issues"], look("stats")), d.activity({ ...sample.activity, total: 1_234_567 }, look("activity")), d.streak({ ...sample.streak, total: 1_234_567 }, ["current", "total", "longest"], look("streak"))]) {
+    for (const svg of [d.stats(huge, ["commits", "prs", "stars", "issues"], look("stats")), d.activity({ ...sample.activity, total: 1_234_567 }, look("activity")), d.streak({ ...sample.streak, total: 1_234_567 }, ["current", "total", "longest"], look("streak")), d.year({ ...sample.year, now: { contributions: 1_234_567, commits: 987_654, prs: 123_456, days: 366 } }, ["contributions", "commits", "prs", "days"], look("year"))]) {
       assert.doesNotMatch(svg, />[\d.,]+…</, name);
     }
+  }
+});
+
+test("the year card never cuts a comparison short", () => {
+  for (const name of designNames) for (const width of [360, 420]) {
+    const { look } = readLook(new URLSearchParams(`design=${name}&width=${width}`), "year");
+    assert.doesNotMatch(designs[name].year(sample.year, ["contributions", "commits", "prs", "days"], look), /…/, `${name} ${width}`);
   }
 });
 
@@ -96,4 +108,12 @@ test("palette recolors blocks, defaults to sunflower and is refused by other des
   assert.equal(theme("palette=Pigeon&theme=dark").tiles!.yellow.fill, palettes.pigeon.dark.tiles.yellow.fill);
   assert.throws(() => theme("palette=pigeon&design=tidy"), /only works with design=blocks/);
   assert.throws(() => theme("palette=nope"), /palette must be one of: sunflower, pigeon/);
+});
+
+test("a year is compared with the same days last year", () => {
+  const { look } = readLook(new URLSearchParams("design=sentences"), "year");
+  const text = (now: number, before: number) => designs.sentences.year({ ...sample.year, now: { ...sample.year.now, prs: now }, before: { ...sample.year.before, prs: before } }, ["prs"], look);
+  assert.match(text(5, 4), /in 2026, up from 4\./);
+  assert.match(text(3, 4), /down from 4\./);
+  assert.match(text(4, 4), /level with 4\./);
 });

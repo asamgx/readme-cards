@@ -1,5 +1,5 @@
 import { calculateStreak, type Day } from "./streak.ts";
-import { CardError, type Activity, type Language, type Repo, type Stats, type Streak } from "./types.ts";
+import { CardError, type Activity, type Language, type Repo, type Stats, type Streak, type Year } from "./types.ts";
 
 type GraphError = { type?: string; message: string };
 
@@ -55,19 +55,24 @@ async function ownedRepos<T>(login: string, fields: string, filter = ""): Promis
   return all;
 }
 
+/** Commit search covers all time, and includes the private repos the token can read. */
+async function countCommits(query: string): Promise<number> {
+  const found = await call<{ total_count: number; incomplete_results: boolean }>(`https://api.github.com/search/commits?per_page=1&q=${encodeURIComponent(query)}`);
+  if (found.incomplete_results) throw new Error("GitHub's commit search timed out");
+  return found.total_count;
+}
+
 export const getStats = (login: string): Promise<Stats> =>
   remember(`stats:${login}`, async () => {
     const [{ user }, repos, commits] = await Promise.all([
       graphql<{ user: { name: string | null; login: string; pullRequests: { totalCount: number }; issues: { totalCount: number } } }>(
         "query($login:String!){user(login:$login){name login pullRequests{totalCount} issues{totalCount}}}", { login }),
       ownedRepos<{ stargazerCount: number }>(login, "stargazerCount"),
-      // Commit search covers all time, and includes the private repos the token can read.
-      call<{ total_count: number; incomplete_results: boolean }>(`https://api.github.com/search/commits?per_page=1&q=${encodeURIComponent(`author:${login}`)}`),
+      countCommits(`author:${login}`),
     ]);
-    if (commits.incomplete_results) throw new Error("GitHub's commit search timed out");
     return {
       name: user.name || user.login,
-      commits: commits.total_count,
+      commits,
       prs: user.pullRequests.totalCount,
       issues: user.issues.totalCount,
       stars: repos.reduce((n, r) => n + r.stargazerCount, 0),
@@ -123,6 +128,28 @@ export const getActivity = (login: string): Promise<Activity> =>
       total: totalContributions,
       weeks: weeks.map((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount, level: Math.max(0, LEVELS.indexOf(d.contributionLevel)) }))),
     };
+  });
+
+/** Counts from 1 January to today, and over the same days last year, so the comparison is fair at any time of the year. */
+export const getYear = (login: string, now = new Date()): Promise<Year> =>
+  remember(`year:${login}`, async () => {
+    const today = now.toISOString().slice(0, 10);
+    const year = Number(today.slice(0, 4));
+    const count = async (from: string, to: string): Promise<Year["now"]> => {
+      type Counts = { totalPullRequestContributions: number; contributionCalendar: { totalContributions: number; weeks: { contributionDays: { contributionCount: number }[] }[] } };
+      const [{ user }, commits] = await Promise.all([
+        graphql<{ user: { contributionsCollection: Counts } }>(
+          "query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){contributionsCollection(from:$from,to:$to){totalPullRequestContributions contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}",
+          { login, from: `${from}T00:00:00Z`, to: `${to}T23:59:59Z` }),
+        countCommits(`author:${login} author-date:${from}..${to}`),
+      ]);
+      const { totalPullRequestContributions: prs, contributionCalendar: calendar } = user.contributionsCollection;
+      const days = calendar.weeks.flatMap((w) => w.contributionDays).filter((d) => d.contributionCount > 0).length;
+      return { contributions: calendar.totalContributions, commits, prs, days };
+    };
+    const sameDay = today.slice(4).replace("-02-29", "-02-28");
+    const [current, before] = await Promise.all([count(`${year}-01-01`, today), count(`${year - 1}-01-01`, `${year - 1}${sameDay}`)]);
+    return { year, now: current, before };
   });
 
 type RepoNode = { name: string; description: string | null; isPrivate: boolean; stargazerCount: number; primaryLanguage: { name: string; color: string | null } | null };
