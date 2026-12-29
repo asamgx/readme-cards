@@ -1,7 +1,7 @@
 import { bar, box, icon, move, Pen } from "../draw.ts";
 import { list, plural } from "../format.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, legend, months, number, repoFacts, statLabel, streakItems, weekBars } from "./shared.ts";
+import { describe, legend, months, number, repoFacts, statLabel, streakItems, versus, weekBars, yearLabel } from "./shared.ts";
 
 const pen = new Pen("archivo");
 
@@ -79,5 +79,23 @@ export const unwrapped: Design = {
       + weekBars(d, x, 146, inner, 118, c.icon, 2)
       + months(pen, d, x, 170, inner / d.weeks.length, c.text, 13);
     return card(look, 195, describe.activity(d), body);
+  },
+
+  year(d, show, look) {
+    const c = look.theme;
+    const [hero, ...rest] = show;
+    const room = look.width - 40;
+    const starts = rest.length === 3 ? [0, 0.33, 0.69] : [0, 0.5];
+    const n = d.now[hero!];
+    const body = big(17, 104, number(n, look), look.width - 34, 118, c.text)
+      + pen.text(20, 140, `${yearLabel(hero!, n)} in ${d.year}, ${versus(d, hero!, look)}`, { size: 14, fill: c.text, max: room })
+      + rest.map((key, i) => {
+        const x = 20 + room * starts[i]!;
+        const max = 20 + room * (starts[i + 1] ?? 1) - x - 8;
+        return pen.text(x, 175, number(d.now[key], look), { size: 20, bold: true, fill: c.text, max })
+          + pen.text(x, 194, yearLabel(key, d.now[key]), { size: 14, fill: c.text, max })
+          + pen.text(x, 212, versus(d, key, look), { size: 14, fill: c.text, max });
+      }).join("");
+    return card(look, rest.length ? 228 : 160, describe.year(d, show), body);
   },
 };

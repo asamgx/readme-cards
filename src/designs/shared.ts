@@ -1,6 +1,6 @@
 import { box, dot, icon, visible, type Pen } from "../draw.ts";
 import { day, full, list, plural, range, short } from "../format.ts";
-import type { Activity, Language, Look, Repo, StatKey, Stats, Streak, StreakKey } from "../types.ts";
+import type { Activity, Language, Look, Repo, StatKey, Stats, Streak, StreakKey, Year, YearKey } from "../types.ts";
 
 export const number = (n: number, look: Look, shortByDefault = false) => ((look.short ?? shortByDefault) ? short(n) : full(n));
 
@@ -17,6 +17,16 @@ export function streakItems(d: Streak, show: StreakKey[]): StreakItem[] {
   return show.map((key) => all[key]);
 }
 
+export const yearLabel = (key: YearKey, n: number) =>
+  ({ contributions: plural(n, "contribution"), commits: plural(n, "commit"), prs: plural(n, "pull request"), days: plural(n, "active day") })[key];
+
+/** "up from 279", or "level with 2.1K" when both numbers would read the same. */
+export function versus(d: Year, key: YearKey, look: Look, shortByDefault = false): string {
+  const [now, before] = [d.now[key], d.before[key]];
+  const text = number(before, look, shortByDefault);
+  return (number(now, look, shortByDefault) === text ? "level with " : now > before ? "up from " : "down from ") + text;
+}
+
 /** Descriptions for screen readers. */
 export const describe = {
   stats: (d: Stats, show: StatKey[]) => `${d.name}'s GitHub stats: ${show.map((k) => `${full(d[k])} ${statLabel(k, d[k])}`).join(", ")}`,
@@ -26,6 +36,8 @@ export const describe = {
       .map(({ key, value, dates }) => list(key === "total" ? `${full(value)} ${plural(value, "contribution")}` : `${key} streak ${value} ${plural(value, "day")}`, dates))
       .join("; "),
   activity: (d: Activity) => `${full(d.total)} ${plural(d.total, "contribution")} in the last year. The busiest week had ${full(Math.max(0, ...weekTotals(d)))}`,
+  year: (d: Year, show: YearKey[]) =>
+    `${d.year} so far, compared with the same days in ${d.year - 1}: ${show.map((k) => `${full(d.now[k])} ${yearLabel(k, d.now[k])}, was ${full(d.before[k])}`).join("; ")}`,
   pin: (d: Repo) => [d.name, d.description].filter(Boolean).join(": "),
 };
 

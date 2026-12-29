@@ -4,7 +4,7 @@ import { squares } from "./designs/squares.ts";
 import { tidy } from "./designs/tidy.ts";
 import { unwrapped } from "./designs/unwrapped.ts";
 import { errorCard } from "./error-card.ts";
-import { getActivity, getLanguages, getLatestRepo, getRepo, getStats, getStreak } from "./github.ts";
+import { getActivity, getLanguages, getLatestRepo, getRepo, getStats, getStreak, getYear } from "./github.ts";
 import { items, readLook, visibleParts, whole, type Card } from "./options.ts";
 import type { DesignName } from "./themes.ts";
 import { CardError, type Design } from "./types.ts";
@@ -65,6 +65,10 @@ async function draw(card: Card, q: URLSearchParams): Promise<string> {
     }
     case "activity":
       return d.activity(await getActivity(user), look);
+    case "year": {
+      const show = visibleParts(q, ["contributions", "commits", "prs", "days"]);
+      return d.year(await getYear(user), show, look);
+    }
   }
 }
 

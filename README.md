@@ -78,6 +78,7 @@ The activity card is wide, so its text gets small on a phone. Add two sources ab
 | `/top-langs` | Your most used languages | `langs_count`: 1 to 8. `hide`: language names |
 | `/streak` | Current streak, longest streak, total contributions | `hide`: any of `current`, `longest`, `total` |
 | `/activity` | Your last year of contributions, week by week | |
+| `/year` | This year so far, compared with the same days last year | `hide`: any of `contributions`, `commits`, `prs`, `days` |
 | `/pin` | One public repo | `repo`: its name, or `latest` for the one you pushed to last. `hide`: repos that `latest` should skip |
 
 Every card needs `username`. These options work on all of them:
@@ -89,7 +90,7 @@ Every card needs `username`. These options work on all of them:
 | `palette` | Colors for the `blocks` design: `sunflower`, `pigeon`, `velvia`, `desert`, `catppuccin` | `sunflower` |
 | `title` | Your own heading. On `/pin` it replaces the repo name | Depends on the design |
 | `hide_title` | `true`, `false` | `false` |
-| `width` | Pixels, up to 900 | 420, 380, 495, 804 and 400, in the order above |
+| `width` | Pixels, up to 900 | 420, 380, 495, 804, 420 and 400, in the order above |
 | `show_icons` | `true`, `false` | `true` |
 | `short_numbers` | `true` for 3.9K, `false` for 3,943 | Depends on the design |
 | `bg_color`, `title_color`, `icon_color`, `text_color` | Hex color, such as `1F222E` | From the theme |

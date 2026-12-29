@@ -2,7 +2,7 @@ import { designNames, paletteNames, palettes, themes, type DesignName, type Mode
 import { CardError, type Look } from "./types.ts";
 
 /** Default, smallest and largest width of each card. */
-export const widths = { stats: [420, 320, 900], "top-langs": [380, 300, 900], streak: [495, 400, 900], pin: [400, 280, 900], activity: [804, 400, 900] } as const;
+export const widths = { stats: [420, 320, 900], "top-langs": [380, 300, 900], streak: [495, 400, 900], pin: [400, 280, 900], activity: [804, 400, 900], year: [420, 360, 900] } as const;
 export type Card = keyof typeof widths;
 
 function flag(q: URLSearchParams, name: string): boolean | undefined {

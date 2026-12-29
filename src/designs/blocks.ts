@@ -2,7 +2,7 @@ import { box, flame, icon, move, Pen } from "../draw.ts";
 import { plural } from "../format.ts";
 import type { Tile } from "../themes.ts";
 import type { Design, Look } from "../types.ts";
-import { describe, months, number, repoFacts, statLabel, streakItems, weekBars } from "./shared.ts";
+import { describe, months, number, repoFacts, statLabel, streakItems, versus, weekBars, yearLabel } from "./shared.ts";
 
 const pen = new Pen("rethink");
 const GAP = 6;
@@ -118,5 +118,33 @@ export const blocks: Design = {
       + weekBars(d, x + 16, 158, inner, 136, look.theme.icon, 2)
       + months(pen, d, x + 16, 180, inner / d.weeks.length, plain.text);
     return finish(look, HEIGHT, describe.activity(d), body);
+  },
+
+  year(d, show, look) {
+    const t = look.theme.tiles!;
+    const tiles = [t.yellow, t.coral, t.pink, t.green];
+    const [hero, ...rest] = show;
+    const w = rest.length ? Math.round(look.width * 0.5) : look.width;
+    const x = w + GAP;
+    const side = look.width - x;
+    const h = (HEIGHT - GAP * (rest.length - 1)) / rest.length;
+    let body = mosaic([{
+      value: number(d.now[hero!], look, true),
+      label: yearLabel(hero!, d.now[hero!]),
+      detail: `in ${d.year}, ${versus(d, hero!, look, true)}`,
+      tile: tiles[0]!,
+      mark: look.icons ? (mx, my, fill) => icon(hero!, mx, my, fill) : undefined,
+    }], w, 1);
+    rest.forEach((key, i) => {
+      const { fill, text } = tiles[i + 1]!;
+      const y = i * (h + GAP);
+      const mid = y + h / 2;
+      const words = { size: 13, fill: text, anchor: "end", max: side * 0.52 - 14 } as const;
+      body += box(x, y, side, h, fill, 12)
+        + pen.text(x + 14, mid + 11, number(d.now[key], look, true), { size: 32, bold: true, track: -1, fill: text, max: side * 0.48 - 20 })
+        + pen.text(look.width - 14, mid - 4, yearLabel(key, d.now[key]), words)
+        + pen.text(look.width - 14, mid + 14, versus(d, key, look, true), words);
+    });
+    return finish(look, HEIGHT, describe.year(d, show), body);
   },
 };

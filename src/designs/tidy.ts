@@ -1,11 +1,13 @@
 import { bar, box, flame, icon, move, Pen } from "../draw.ts";
 import { plural } from "../format.ts";
-import type { Design, Look, StatKey, StreakKey } from "../types.ts";
+import type { Design, Look, StatKey, StreakKey, YearKey } from "../types.ts";
 import { describe, legend, months, number, repoFacts, streakItems, weekTotals } from "./shared.ts";
 
 const pen = new Pen("system");
 const labels: Record<StatKey, string> = { commits: "Commits", prs: "Pull requests", stars: "Stars", issues: "Issues" };
 const streakLabels: Record<StreakKey, string> = { total: "Contributions", current: "Current streak", longest: "Longest streak" };
+
+const yearLabels: Record<YearKey, string> = { contributions: "Contributions", commits: "Commits", prs: "Pull requests", days: "Active days" };
 
 /** `height` and `body` leave 30px for a heading, which is taken back when there is none. */
 function card(look: Look, height: number, label: string, title: string, body: string): string {
@@ -72,5 +74,22 @@ export const tidy: Design = {
       + `<path d="M24 166.5H${look.width - 24}" stroke="${c.line}"/><path d="M24 166L${points}L${look.width - 24} 166Z" fill="${c.icon}" fill-opacity="0.18"/><path d="M${points}" fill="none" stroke="${c.icon}" stroke-width="2" stroke-linejoin="round"/>`
       + months(pen, d, 24, 186, (look.width - 48) / d.weeks.length, c.soft);
     return card(look, 202, describe.activity(d), look.title ?? "Last year", body);
+  },
+
+  year(d, show, look) {
+    const c = look.theme;
+    const right = look.width - 24;
+    const middle = right - 104;
+    const head = { size: 11, fill: c.soft, anchor: "end" } as const;
+    const rows = show.map((key, i) => {
+      const y = 94 + i * 31;
+      const x = look.icons ? 52 : 24;
+      return (look.icons ? icon(key, 24, y - 13, c.icon) : "")
+        + pen.text(x, y, yearLabels[key], { size: 14, fill: c.text, max: middle - 60 - x })
+        + pen.text(middle, y, number(d.now[key], look), { size: 15, bold: true, fill: c.text, anchor: "end", max: 80 })
+        + pen.text(right, y, number(d.before[key], look), { size: 14, fill: c.soft, anchor: "end", max: 80 });
+    });
+    const body = pen.text(middle, 66, d.year, head) + pen.text(right, 66, `same days ${d.year - 1}`, { ...head, max: 96 }) + rows.join("");
+    return card(look, 93 + show.length * 31, describe.year(d, show), look.title ?? `${d.year} so far`, body);
   },
 };
