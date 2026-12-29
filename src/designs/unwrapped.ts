@@ -39,11 +39,11 @@ export const unwrapped: Design = {
     return card(look, rest.length ? 195 : 148, describe.stats(d, show), body);
   },
 
-  langs(d, look) {
+  langs(d, look, days) {
     const body = big(18, 54, d[0]!.name, look.width - 36, 46, look.theme.text)
       + bar(d, 20, 74, look.width - 40, 12, 2, 2, look.mode)
       + legend(pen, d, look, { x: 20, y: 114, step: 21, size: 14, mark: "square", gap: 16 });
-    return card(look, 111 + Math.ceil(d.length / 2) * 21, describe.langs(d), body);
+    return card(look, 111 + Math.ceil(d.length / 2) * 21, describe.langs(d, days), body);
   },
 
   streak(d, show, look) {

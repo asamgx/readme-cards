@@ -52,8 +52,10 @@ async function draw(card: Card, q: URLSearchParams): Promise<string> {
       const show = visibleParts(q, ["commits", "prs", "stars", "issues"]);
       return d.stats(await getStats(user), show, look);
     }
-    case "top-langs":
-      return d.langs(await getLanguages(user, whole(q, "langs_count", 8, 1, 8), items(q, "hide")), look);
+    case "top-langs": {
+      const days = whole(q, "days", 0, 1, 3650) || undefined;
+      return d.langs(await getLanguages(user, whole(q, "langs_count", 8, 1, 8), items(q, "hide"), days), look, days);
+    }
     case "streak": {
       const show = visibleParts(q, ["current", "total", "longest"]);
       return d.streak(await getStreak(user), show, look);

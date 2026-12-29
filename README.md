@@ -75,7 +75,7 @@ The activity card is wide, so its text gets small on a phone. Add two sources ab
 | Path | Shows | Its own options |
 |---|---|---|
 | `/stats` | All-time commits, pull requests, stars, issues | `hide`: any of `commits`, `prs`, `stars`, `issues` |
-| `/top-langs` | Your most used languages | `langs_count`: 1 to 8. `hide`: language names |
+| `/top-langs` | Your most used languages | `langs_count`: 1 to 8. `hide`: language names. `days`: count only repos you pushed to in that many days, such as `90` |
 | `/streak` | Current streak, longest streak, total contributions | `hide`: any of `current`, `longest`, `total` |
 | `/activity` | Your last year of contributions, week by week | |
 | `/year` | This year so far, compared with the same days last year | `hide`: any of `contributions`, `commits`, `prs`, `days` |

@@ -30,7 +30,7 @@ export function versus(d: Year, key: YearKey, look: Look, shortByDefault = false
 /** Descriptions for screen readers. */
 export const describe = {
   stats: (d: Stats, show: StatKey[]) => `${d.name}'s GitHub stats: ${show.map((k) => `${full(d[k])} ${statLabel(k, d[k])}`).join(", ")}`,
-  langs: (d: Language[]) => `Most used languages: ${d.map((l) => `${l.name} ${l.percent.toFixed(1)}%`).join(", ")}`,
+  langs: (d: Language[], days?: number) => `Most used languages${days ? ` in repos pushed to in the last ${days} ${plural(days, "day")}` : ""}: ${d.map((l) => `${l.name} ${l.percent.toFixed(1)}%`).join(", ")}`,
   streak: (d: Streak, show: StreakKey[]) =>
     streakItems(d, show)
       .map(({ key, value, dates }) => list(key === "total" ? `${full(value)} ${plural(value, "contribution")}` : `${key} streak ${value} ${plural(value, "day")}`, dates))

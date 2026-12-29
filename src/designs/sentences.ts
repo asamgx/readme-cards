@@ -37,12 +37,12 @@ export const sentences: Design = {
     return page(look, 51 + rows.length * 36, describe.stats(d, show), rows.map((s, i) => line(48 + i * 36, s, look)).join(""));
   },
 
-  langs(d, look) {
+  langs(d, look, days) {
     const [a, b] = d.map((l) => safe(l.name));
-    const body = line(48, b ? `Mostly **${a}** and **${b}**.` : `All **${a}**.`, look)
+    const body = line(48, (days ? "Lately, " : "") + (b ? `${days ? "mostly" : "Mostly"} **${a}** and **${b}**.` : `${days ? "all" : "All"} **${a}**.`), look)
       + bar(d, 8, 68, look.width - 16, 6, 2, 1, look.mode)
       + legend(pen, d, look, { x: 8, y: 102, step: 24, size: 14, mark: "underline", gap: 20 });
-    return page(look, 99 + Math.ceil(d.length / 2) * 24, describe.langs(d), body);
+    return page(look, 99 + Math.ceil(d.length / 2) * 24, describe.langs(d, days), body);
   },
 
   streak(d, show, look) {

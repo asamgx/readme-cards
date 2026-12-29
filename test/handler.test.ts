@@ -23,7 +23,7 @@ function github(url: string, query: string, vars: Record<string, string>): unkno
   if (url.includes("/search/commits")) return { total_count: 3943, incomplete_results: false };
   if (query.includes("pullRequests")) return { data: { user: { name: "Andrew", login: "asamgx", pullRequests: { totalCount: 584 }, issues: { totalCount: 0 } } } };
   if (query.includes("stargazerCount}")) return vars.after ? page([{ stargazerCount: 1 }]) : page([{ stargazerCount: 60 }, { stargazerCount: 40 }], "next");
-  if (query.includes("languages(")) return page([{ languages: { edges: [lang("Go", 300), lang("HTML", 900)] } }, { languages: { edges: [lang("Go", 300), lang("Lua", 200)] } }]);
+  if (query.includes("languages(")) return page([{ pushedAt: "2020-01-01T00:00:00Z", languages: { edges: [lang("Go", 300), lang("HTML", 900)] } }, { pushedAt: `${today}T00:00:00Z`, languages: { edges: [lang("Go", 300), lang("Lua", 200)] } }]);
   if (query.includes("contributionLevel")) return { data: { user: { contributionsCollection: { contributionCalendar: { totalContributions: 5, weeks: [{ contributionDays: [{ date: today, contributionCount: 5, contributionLevel: "FOURTH_QUARTILE" }] }] } } } } };
   if (query.includes("PUSHED_AT")) return { data: { user: { repositories: { nodes: [node("asamgx"), node("secret", { isPrivate: true }), node("old", { isArchived: true }), node("Newest"), node("second")] } } } };
   if (query.includes("totalPullRequestContributions")) return { data: { user: { contributionsCollection: { totalPullRequestContributions: 7, contributionCalendar: { totalContributions: 12, weeks: [{ contributionDays: [{ contributionCount: 12 }, { contributionCount: 0 }] }] } } } } };
@@ -81,6 +81,14 @@ test("top-langs hides by name, ignoring case", async () => {
   const { svg } = await get("top-langs", "username=asamgx&hide=html,Jupyter%20Notebook");
   assert.match(svg, /Go 75\.0%, Lua 25\.0%/);
   assert.equal((await get("top-langs", "username=asamgx&hide=html,go,lua")).failed, true);
+});
+
+test("top-langs can count only repos pushed to lately", async () => {
+  const { svg } = await get("top-langs", "username=asamgx&days=30&design=tidy");
+  assert.match(svg, /in the last 30 days: Go 60\.0%, Lua 40\.0%/);
+  assert.match(svg, />Recent languages</);
+  assert.equal((await get("top-langs", "username=asamgx&days=30&hide=go,lua")).failed, true);
+  assert.equal((await get("top-langs", "username=asamgx&days=0")).failed, true);
 });
 
 test("top languages are limited, then add up to 100", () => {
